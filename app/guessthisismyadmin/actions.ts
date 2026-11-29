@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { tooManyAttempts } from "../lib/guard";
 import { endSession, isAdmin, passwordMatches, startSession } from "../lib/auth";
 import { deleteMessage, deleteSubscriber, setRead } from "../lib/db";
 
 export async function login(_: string, formData: FormData) {
+  if (await tooManyAttempts("login", 6, 900)) return "Too many attempts. Try again in a few minutes.";
   const ok = passwordMatches(String(formData.get("password") ?? ""));
   if (!ok) {
     await new Promise((r) => setTimeout(r, 800));

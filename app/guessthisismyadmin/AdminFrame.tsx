@@ -21,7 +21,7 @@ async function Unread() {
 
 export default async function AdminFrame({ active, title, children }: { active: AdminSection; title: string; children: ReactNode }) {
   if (!authConfigured()) {
-    return <Notice>Admin is not set up. Add ADMIN_PASSWORD and SESSION_SECRET to the environment.</Notice>;
+    return <Notice>Admin is not set up. Add ADMIN_PASSWORD and a SESSION_SECRET of at least 32 characters to the environment.</Notice>;
   }
   if (!(await isAdmin())) return <LoginForm />;
   if (!dbEnabled()) {

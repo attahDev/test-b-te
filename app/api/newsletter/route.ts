@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { addSubscriber, dbEnabled } from "../../lib/db";
+import { tooManyAttempts, validEmail } from "../../lib/guard";
 
 export async function POST(request: Request) {
+  if (await tooManyAttempts("newsletter", 8, 600)) return NextResponse.json({ error: "Too many attempts. Please try again later." }, { status: 429 });
   let body: Record<string, unknown>;
   try {
     body = await request.json();
@@ -12,7 +14,7 @@ export async function POST(request: Request) {
   if (typeof body.website === "string" && body.website.trim()) return NextResponse.json({ ok: true });
 
   const email = typeof body.email === "string" ? body.email.trim().slice(0, 200).toLowerCase() : "";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!validEmail(email)) {
     return NextResponse.json({ error: "Please enter a valid email." }, { status: 400 });
   }
 

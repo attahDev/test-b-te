@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 const COOKIE = "bte_admin";
 const TTL_SECONDS = 60 * 60 * 12;
 
-export const authConfigured = () => Boolean(process.env.ADMIN_PASSWORD && process.env.SESSION_SECRET);
+export const authConfigured = () => Boolean(process.env.ADMIN_PASSWORD && process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 32);
 
 const sign = (value: string) => createHmac("sha256", process.env.SESSION_SECRET!).update(value).digest("hex");
 

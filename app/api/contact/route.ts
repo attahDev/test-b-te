@@ -3,6 +3,7 @@
 // Either one working is enough for the message to count as received.
 import { NextResponse } from "next/server";
 import { dbEnabled, saveMessage } from "../../lib/db";
+import { tooManyAttempts, validEmail } from "../../lib/guard";
 
 const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -10,6 +11,7 @@ const escapeHtml = (value: string) =>
 const clean = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 
 export async function POST(request: Request) {
+  if (await tooManyAttempts("contact", 5, 600)) return NextResponse.json({ error: "Too many messages. Please try again later." }, { status: 429 });
   let body: Record<string, unknown>;
   try {
     body = await request.json();
@@ -26,7 +28,7 @@ export async function POST(request: Request) {
   const audience = clean(body.audience, 80);
   const message = clean(body.message, 4000);
 
-  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || message.length < 10) {
+  if (!name || !validEmail(email) || message.length < 10) {
     return NextResponse.json({ error: "Please add your name, a valid email and a message." }, { status: 400 });
   }
 
