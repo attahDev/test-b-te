@@ -12,6 +12,8 @@ const clean = (value: unknown, max: number) => (typeof value === "string" ? valu
 
 export async function POST(request: Request) {
   if (await tooManyAttempts("contact", 5, 600)) return NextResponse.json({ error: "Too many messages. Please try again later." }, { status: 429 });
+  if (Number(request.headers.get("content-length") ?? 0) > 20000) return NextResponse.json({ error: "Request too large." }, { status: 413 });
+
   let body: Record<string, unknown>;
   try {
     body = await request.json();

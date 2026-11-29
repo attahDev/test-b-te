@@ -4,6 +4,8 @@ import { tooManyAttempts, validEmail } from "../../lib/guard";
 
 export async function POST(request: Request) {
   if (await tooManyAttempts("newsletter", 8, 600)) return NextResponse.json({ error: "Too many attempts. Please try again later." }, { status: 429 });
+  if (Number(request.headers.get("content-length") ?? 0) > 20000) return NextResponse.json({ error: "Request too large." }, { status: 413 });
+
   let body: Record<string, unknown>;
   try {
     body = await request.json();
