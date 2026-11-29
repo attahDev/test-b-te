@@ -1,4 +1,4 @@
-// Neon access for contact messages. The table is created on first use.
+// Neon access for contact messages and newsletter subscribers. Tables are created on first use.
 import { neon } from "@neondatabase/serverless";
 
 export type Message = {
@@ -35,10 +35,14 @@ export async function saveMessage(m: Omit<Message, "id" | "read" | "created_at">
     VALUES (${m.name}, ${m.email}, ${m.organisation}, ${m.audience}, ${m.message})`;
 }
 
-export async function listMessages(): Promise<Message[]> {
+export async function listMessages(search = "", unreadOnly = false, limit = 500): Promise<Message[]> {
   await ensureTable();
+  const pattern = `%${search}%`;
   return (await sql()`SELECT id, name, email, organisation, audience, message, read, created_at::text
-    FROM contact_messages ORDER BY created_at DESC LIMIT 500`) as Message[];
+    FROM contact_messages
+    WHERE (${unreadOnly} = FALSE OR read = FALSE)
+      AND (${search} = '' OR name ILIKE ${pattern} OR email ILIKE ${pattern} OR organisation ILIKE ${pattern} OR message ILIKE ${pattern})
+    ORDER BY created_at DESC LIMIT ${limit}`) as Message[];
 }
 
 export async function setRead(id: number, read: boolean) {
@@ -55,6 +59,43 @@ async function ensureSubscribers() {
     email TEXT NOT NULL UNIQUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`;
+}
+
+export type Subscriber = { id: number; email: string; created_at: string };
+
+export async function listSubscribers(search = "", limit = 2000): Promise<Subscriber[]> {
+  await ensureSubscribers();
+  const pattern = `%${search}%`;
+  return (await sql()`SELECT id, email, created_at::text FROM newsletter_subscribers
+    WHERE ${search} = '' OR email ILIKE ${pattern} ORDER BY created_at DESC LIMIT ${limit}`) as Subscriber[];
+}
+
+export async function deleteSubscriber(id: number) {
+  await sql()`DELETE FROM newsletter_subscribers WHERE id = ${id}`;
+}
+
+export type Stats = {
+  messages: number;
+  unread: number;
+  subscribers: number;
+  messagesWeek: number;
+  subscribersWeek: number;
+  days: { day: string; messages: number; subscribers: number }[];
+};
+
+export async function getStats(): Promise<Stats> {
+  await Promise.all([ensureTable(), ensureSubscribers()]);
+  const [counts] = await sql()`SELECT
+    (SELECT COUNT(*) FROM contact_messages)::int AS messages,
+    (SELECT COUNT(*) FROM contact_messages WHERE read = FALSE)::int AS unread,
+    (SELECT COUNT(*) FROM newsletter_subscribers)::int AS subscribers,
+    (SELECT COUNT(*) FROM contact_messages WHERE created_at > NOW() - INTERVAL '7 days')::int AS "messagesWeek",
+    (SELECT COUNT(*) FROM newsletter_subscribers WHERE created_at > NOW() - INTERVAL '7 days')::int AS "subscribersWeek"`;
+  const days = (await sql()`SELECT d::date::text AS day,
+    (SELECT COUNT(*) FROM contact_messages WHERE created_at::date = d::date)::int AS messages,
+    (SELECT COUNT(*) FROM newsletter_subscribers WHERE created_at::date = d::date)::int AS subscribers
+    FROM generate_series(CURRENT_DATE - 13, CURRENT_DATE, INTERVAL '1 day') AS d ORDER BY d`) as Stats["days"];
+  return { ...(counts as Omit<Stats, "days">), days };
 }
 
 export async function addSubscriber(email: string) {

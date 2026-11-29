@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { endSession, isAdmin, passwordMatches, startSession } from "../lib/auth";
-import { deleteMessage, setRead } from "../lib/db";
+import { deleteMessage, deleteSubscriber, setRead } from "../lib/db";
 
 export async function login(_: string, formData: FormData) {
   const ok = passwordMatches(String(formData.get("password") ?? ""));
@@ -11,23 +11,29 @@ export async function login(_: string, formData: FormData) {
     return "Incorrect password.";
   }
   await startSession();
-  revalidatePath("/admin");
+  revalidatePath("/guessthisismyadmin");
   return "";
 }
 
 export async function logout() {
   await endSession();
-  revalidatePath("/admin");
+  revalidatePath("/guessthisismyadmin");
 }
 
 export async function toggleRead(formData: FormData) {
   if (!(await isAdmin())) return;
   await setRead(Number(formData.get("id")), formData.get("read") === "true");
-  revalidatePath("/admin");
+  revalidatePath("/guessthisismyadmin", "layout");
 }
 
 export async function remove(formData: FormData) {
   if (!(await isAdmin())) return;
   await deleteMessage(Number(formData.get("id")));
-  revalidatePath("/admin");
+  revalidatePath("/guessthisismyadmin", "layout");
+}
+
+export async function removeSubscriber(formData: FormData) {
+  if (!(await isAdmin())) return;
+  await deleteSubscriber(Number(formData.get("id")));
+  revalidatePath("/guessthisismyadmin/subscribers");
 }
