@@ -361,22 +361,35 @@ a, button {
   clip-path: inset(0 0 0 0);
   transition: clip-path 900ms cubic-bezier(0.22, 1, 0.36, 1) 600ms;
 }
-.net-card {
-  clip-path: inset(0 0 0 0);
-  transition: clip-path 900ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 110ms + 200ms), translate 450ms cubic-bezier(0.22, 1, 0.36, 1), rotate 450ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 450ms;
-}
-.net-card::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: #d85643;
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
-}
 .net-icon {
   transition: opacity 700ms ease calc(var(--i, 0) * 110ms + 500ms), transform 900ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 110ms + 500ms);
+}
+.net-link {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1400ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 120ms + 400ms);
+}
+.net-flow {
+  stroke-dasharray: 0.05 0.95;
+  opacity: 1;
+  transition: opacity 600ms ease 1800ms;
+}
+.net-pulse {
+  animation: net-pulse 3.2s ease-out infinite;
+}
+@keyframes net-flow {
+  from { stroke-dashoffset: 0.05; }
+  to { stroke-dashoffset: -0.95; }
+}
+@keyframes net-pulse {
+  from { transform: scale(1); opacity: 0.7; }
+  to { transform: scale(1.35); opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .net-flow { animation: net-flow 3.4s linear infinite; animation-delay: calc(var(--i, 0) * 0.45s); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .net-flow, .net-pulse { display: none; }
 }
 .net-title {
   transition: opacity 700ms ease calc(var(--i, 0) * 110ms + 650ms), transform 700ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 110ms + 650ms);
@@ -384,14 +397,13 @@ a, button {
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   [data-own-reveal]:not([data-in]) .net-fade { opacity: 0; transform: translateY(14px); }
   [data-own-reveal]:not([data-in]) .net-underline { clip-path: inset(0 100% 0 0); }
-  [data-own-reveal]:not([data-in]) .net-card { clip-path: inset(100% 0 0 0); }
+  [data-own-reveal]:not([data-in]) .net-link { stroke-dashoffset: 1; }
+  [data-own-reveal]:not([data-in]) .net-flow { opacity: 0; }
   [data-own-reveal]:not([data-in]) .net-icon { opacity: 0; transform: translateY(24px) scale(.9); }
   [data-own-reveal]:not([data-in]) .net-title { opacity: 0; transform: translateY(10px); }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .net-card:hover { translate: 0 -6px; border-color: rgb(233 120 104 / 0.55); box-shadow: 0 18px 40px rgb(0 0 0 / .35); }
-  .net-card:hover::before { transform: scaleX(1); }
-  .net-card:hover .net-icon { transform: translateY(-4px) scale(1.06); transition-delay: 0s; }
+  .net-node:hover .net-icon { transform: translateY(-4px) scale(1.08); transition-delay: 0s; }
 }
 
 .eco-center {
